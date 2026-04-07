@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Chấm Công & Lương</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0a0c10;
+  --s0: #111318;
+  --s1: #181c24;
+  --s2: #1f242f;
+  --border: #252b38;
+  --gold: #e8b84b;
+  --gold2: #f5d07a;
+  --green: #2dce7a;
+  --red: #f05a5a;
+  --blue: #4a9eff;
+  --orange: #ff8c42;
+  --purple: #9b7fe8;
+  --text: #dde2ee;
+  --muted: #56617a;
+  --nav: 68px;
+  --hdr: 56px;
+  --r: 14px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;width:100%;overflow:hidden;font-family:'Barlow',sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;}
+#app{display:flex;flex-direction:column;height:100%;width:100%;}
+
+/* HEADER */
+.hdr{height:var(--hdr);display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0;z-index:10;}
+.hdr-title{font-size:1.05rem;font-weight:800;letter-spacing:-.2px;}
+.hdr-title em{color:var(--gold);font-style:normal;}
+.hdr-month{font-family:'Space Mono',monospace;font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:6px;}
+.hdr-nav{display:flex;gap:4px;}
+.hdr-nav button{width:28px;height:28px;border:1px solid var(--border);background:var(--s1);color:var(--text);border-radius:7px;cursor:pointer;font-size:.8rem;display:flex;align-items:center;justify-content:center;}
+
+/* PAGES */
+.pages{flex:1;overflow:hidden;position:relative;}
+.page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:14px 14px calc(var(--nav) + 14px);opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s,transform .2s;-webkit-overflow-scrolling:touch;}
+.page.active{opacity:1;pointer-events:auto;transform:none;}
+
+/* BOTTOM NAV */
+.bnav{height:var(--nav);display:flex;align-items:stretch;background:var(--s0);border-top:1px solid var(--border);flex-shrink:0;padding-bottom:env(safe-area-inset-bottom,0);}
+.nitem{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;border:none;background:transparent;position:relative;}
+.nitem:active{background:rgba(255,255,255,.03);}
+.ni-icon{font-size:1.3rem;}
+.ni-lbl{font-size:.6rem;color:var(--muted);font-family:'Barlow',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+.nitem.active .ni-lbl{color:var(--gold);}
+.nitem.active::before{content:'';position:absolute;top:0;left:25%;right:25%;height:2px;background:var(--gold);border-radius:0 0 2px 2px;}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:14px;}
+.card+.card{margin-top:10px;}
+.card-title{font-size:.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:10px;font-weight:700;}
+
+/* CONFIG FORM IN PAGE-LUONG */
+.config-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 15px; }
+.config-item { display: flex; flex-direction: column; gap: 4px; }
+.config-item label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+.config-item input { background: var(--s2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; color: var(--text); font-family: 'Barlow', sans-serif; font-size: 0.85rem; outline: none; }
+.config-item input:focus { border-color: var(--gold); }
+
+/* DASHBOARD */
+.salary-hero{background:linear-gradient(135deg,#1a2235 0%,#141a25 100%);border:1px solid rgba(232,184,75,.2);border-radius:var(--r);padding:20px;margin-bottom:10px;position:relative;overflow:hidden;}
+.salary-hero::before{content:'₫';position:absolute;right:-10px;top:-10px;font-size:7rem;color:rgba(232,184,75,.05);font-family:'Space Mono',monospace;font-weight:700;line-height:1;}
+.sh-label{font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px;}
+.sh-amount{font-family:'Space Mono',monospace;font-size:2rem;font-weight:700;color:var(--gold);line-height:1;}
+.sh-sub{font-size:.75rem;color:var(--muted);margin-top:6px;}
+.sh-tags{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;}
+.sh-tag{font-size:.68rem;font-family:'Space Mono',monospace;padding:3px 9px;border-radius:5px;}
+.t-green{background:rgba(45,206,122,.12);color:var(--green);}
+.t-red{background:rgba(240,90,90,.12);color:var(--red);}
+.t-blue{background:rgba(74,158,255,.12);color:var(--blue);}
+.t-orange{background:rgba(255,140,66,.12);color:var(--orange);}
+.t-gold{background:rgba(232,184,75,.12);color:var(--gold);}
+
+.stat4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.scard{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:12px;position:relative;overflow:hidden;}
+.scard::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.scard.sg::before{background:var(--green);}
+.scard.sr::before{background:var(--red);}
+.scard.sb::before{background:var(--blue);}
+.scard.so::before{background:var(--orange);}
+.scard.sp::before{background:var(--purple);}
+.scard.sgd::before{background:var(--gold);}
+.sc-lbl{font-size:.62rem;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:4px;}
+.sc-val{font-family:'Space Mono',monospace;font-size:1.1rem;font-weight:700;line-height:1.2;}
+.sc-sub{font-size:.65rem;color:var(--muted);margin-top:3px;}
+
+.chart-wrap{height:190px;position:relative;}
+.chart-wrap2{height:160px;position:relative;}
+
+/* Breakdown list */
+.bk-list{display:flex;flex-direction:column;gap:0;}
+.bk-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);}
+.bk-row:last-child{border-bottom:none;}
+.bk-left{display:flex;align-items:center;gap:8px;font-size:.82rem;}
+.bk-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.bk-right{font-family:'Space Mono',monospace;font-size:.8rem;font-weight:700;}
+.bk-right.pos{color:var(--green);}
+.bk-right.neg{color:var(--red);}
+.bk-right.neu{color:var(--text);}
+.bk-row.total{border-top:1px solid var(--border);margin-top:4px;padding-top:12px;}
+.bk-row.total .bk-left{font-weight:700;font-size:.88rem;}
+.bk-row.total .bk-right{font-size:.95rem;color:var(--gold);}
+
+/* CALENDAR */
+.cal-wrap{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:10px;}
+.cal-head{display:grid;grid-template-columns:repeat(7,1fr);background:var(--s2);}
+.cal-dn{text-align:center;padding:8px 2px;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);}
+.cal-dn.sun{color:var(--red);}
+.cal-dn.sat{color:var(--blue);}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border);}
+.cal-day{background:var(--s1);min-height:52px;padding:4px 3px;cursor:pointer;transition:background .15s;display:flex;flex-direction:column;align-items:center;position:relative;}
+.cal-day:active{background:var(--s2);}
+.cal-day.empty{background:var(--bg);cursor:default;}
+.cal-day.other-month{opacity:.3;}
+.day-num{font-size:.78rem;font-weight:700;width:22px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:50%;}
+.cal-day.today .day-num{background:var(--gold);color:#111;font-weight:800;}
+.cal-day.is-sun .day-num{color:var(--red);}
+.cal-day.is-sat .day-num{color:var(--blue);}
+.cal-day.is-holiday .day-num{color:var(--orange);}
+.cal-day.is-holiday{background:rgba(255,140,66,.04);}
+.status-dot{width:5px;height:5px;border-radius:50%;margin-top:2px;}
+.ot-badge{font-size:.54rem;font-family:'Space Mono',monospace;color:var(--gold);margin-top:1px;font-weight:700;}
+.hol-mark{font-size:.52rem;color:var(--orange);margin-top:1px;text-align:center;line-height:1.2;max-width:100%;overflow:hidden;}
+
+/* Legend */
+.legend-row{display:flex;gap:10px;flex-wrap:wrap;padding:10px 12px;background:var(--s2);}
+.leg{display:flex;align-items:center;gap:4px;font-size:.65rem;color:var(--muted);}
+.leg-dot{width:7px;height:7px;border-radius:50%;}
+
+/* Summary chips */
+.sum-row{display:flex;gap:6px;overflow-x:auto;padding:0 0 6px;scrollbar-width:none;margin-bottom:10px;}
+.sum-row::-webkit-scrollbar{display:none;}
+.sum-chip{flex-shrink:0;background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:8px 12px;text-align:center;min-width:72px;}
+.sum-chip .sv{font-family:'Space Mono',monospace;font-size:.95rem;font-weight:700;}
+.sum-chip .sl{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px;}
+
+/* SALARY DETAIL */
+.slip-header{background:linear-gradient(135deg,#1a2235,#141a25);border:1px solid rgba(232,184,75,.15);border-radius:var(--r);padding:16px;margin-bottom:10px;}
+.slip-emp{font-weight:800;font-size:1rem;margin-bottom:4px;}
+.slip-period{font-size:.75rem;color:var(--muted);font-family:'Space Mono',monospace;}
+.slip-section{margin-bottom:10px;}
+.slip-sec-title{font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700;padding:8px 14px;background:var(--s2);border-radius:8px 8px 0 0;border:1px solid var(--border);border-bottom:none;}
+.slip-rows{background:var(--s1);border:1px solid var(--border);border-radius:0 0 8px 8px;}
+.slip-row{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid var(--border);}
+.slip-row:last-child{border-bottom:none;}
+.sr-left{font-size:.8rem;}
+.sr-right{font-family:'Space Mono',monospace;font-size:.8rem;font-weight:700;}
+.sr-right.pos{color:var(--green);}
+.sr-right.neg{color:var(--red);}
+.sr-sub{font-size:.65rem;color:var(--muted);margin-top:1px;}
+.slip-total-row{background:linear-gradient(135deg,rgba(232,184,75,.1),rgba(232,184,75,.05));border:1px solid rgba(232,184,75,.3);border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center;margin-top:10px;}
+.str-left{font-size:.88rem;font-weight:700;}
+.str-right{font-family:'Space Mono',monospace;font-size:1.2rem;font-weight:700;color:var(--gold);}
+
+/* BOTTOM SHEET */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;opacity:0;pointer-events:none;transition:opacity .25s;}
+.overlay.open{opacity:1;pointer-events:auto;}
+.sheet{position:fixed;bottom:0;left:0;right:0;background:var(--s0);border-radius:20px 20px 0 0;border-top:1px solid var(--border);z-index:101;transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px);}
+.sheet.open{transform:translateY(0);}
+.sheet-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:12px auto 14px;}
+.sheet-hdr{padding:0 16px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.sheet-hdr h3{font-size:.95rem;font-weight:800;}
+.sheet-date-badge{font-family:'Space Mono',monospace;font-size:.72rem;color:var(--gold);background:rgba(232,184,75,.1);padding:4px 10px;border-radius:6px;}
+.sheet-body{padding:16px;}
+
+.status-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+.status-opt{border:2px solid var(--border);background:var(--s1);border-radius:10px;padding:10px 6px;text-align:center;cursor:pointer;transition:all .15s;}
+.status-opt.selected{border-color:var(--gold);background:rgba(232,184,75,.08);}
+.status-opt .so-icon{font-size:1.2rem;margin-bottom:3px;}
+.status-opt .so-lbl{font-size:.68rem;font-weight:700;color:var(--muted);}
+.status-opt.selected .so-lbl{color:var(--gold);}
+
+.ot-section{margin-bottom:16px;}
+.ot-title{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;font-weight:700;}
+.ot-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--s1);border:1px solid var(--border);border-radius:9px;margin-bottom:6px;}
+.ot-info{flex:1;}
+.ot-name{font-size:.82rem;font-weight:600;}
+.ot-rate{font-size:.68rem;color:var(--muted);font-family:'Space Mono',monospace;margin-top:2px;}
+.ot-ctrl{display:flex;align-items:center;gap:8px;}
+.ot-btn{width:28px;height:28px;border-radius:7px;border:1px solid var(--border);background:var(--s2);color:var(--text);font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.ot-val{font-family:'Space Mono',monospace;font-size:.9rem;font-weight:700;min-width:28px;text-align:center;}
+
+.note-group{margin-bottom:16px;}
+.note-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;}
+.note-input{width:100%;background:var(--s1);border:1px solid var(--border);border-radius:9px;padding:10px 12px;color:var(--text);font-family:'Barlow',sans-serif;font-size:.85rem;outline:none;resize:none;}
+.note-input:focus{border-color:var(--gold);}
+
+.btn-save{width:100%;padding:14px;background:var(--gold);color:#111;border:none;border-radius:11px;font-family:'Barlow',sans-serif;font-weight:800;font-size:.95rem;cursor:pointer;transition:opacity .15s;}
+.btn-save:active{opacity:.85;}
+.btn-clear{width:100%;padding:11px;background:transparent;color:var(--red);border:1px solid rgba(240,90,90,.3);border-radius:11px;font-family:'Barlow',sans-serif;font-weight:700;font-size:.85rem;cursor:pointer;margin-top:8px;}
+
+/* Toast */
+.toast{position:fixed;top:calc(var(--hdr) + 10px);left:50%;transform:translateX(-50%) translateY(-8px);background:var(--s1);border:1px solid var(--green);color:var(--green);padding:9px 18px;border-radius:9px;font-size:.78rem;font-family:'Space Mono',monospace;opacity:0;transition:all .22s;z-index:200;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+.info-box{background:rgba(232,184,75,.06);border:1px solid rgba(232,184,75,.15);border-radius:10px;padding:12px;margin-bottom:10px;font-size:.75rem;color:var(--muted);line-height:1.6;}
+.info-box strong{color:var(--gold);}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="hdr">
+  <div class="hdr-title">Chấm <em>Công</em></div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <div class="hdr-month" id="hdrMonth"></div>
+    <div class="hdr-nav">
+      <button onclick="changeMonth(-1)">‹</button>
+      <button onclick="changeMonth(0)" style="font-size:.55rem;width:auto;padding:0 7px;color:var(--gold)">Nay</button>
+      <button onclick="changeMonth(1)">›</button>
+    </div>
+  </div>
+</header>
+
+<div class="pages">
+<div class="page active" id="page-dash">
+  <div class="salary-hero">
+    <div class="sh-label">Lương thực nhận tháng này</div>
+    <div class="sh-amount" id="d-net">-- đ</div>
+    <div class="sh-sub" id="d-period">Chưa có dữ liệu chấm công</div>
+    <div class="sh-tags" id="d-tags"></div>
+  </div>
+
+  <div class="stat4" id="d-stat4"></div>
+
+  <div class="card" style="margin-bottom:10px;">
+    <div class="card-title">Cơ cấu lương</div>
+    <div class="chart-wrap"><canvas id="salaryDonut"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Chi tiết lương</div>
+    <div class="bk-list" id="d-bklist"></div>
+  </div>
+
+  <div class="card" style="margin-top:10px;">
+    <div class="card-title">Giờ công theo tuần</div>
+    <div class="chart-wrap2"><canvas id="weekChart"></canvas></div>
+  </div>
+</div>
+
+<div class="page" id="page-cc">
+  <div class="sum-row" id="sumRow"></div>
+
+  <div class="cal-wrap">
+    <div class="cal-head">
+      <div class="cal-dn sun">CN</div>
+      <div class="cal-dn">T2</div>
+      <div class="cal-dn">T3</div>
+      <div class="cal-dn">T4</div>
+      <div class="cal-dn">T5</div>
+      <div class="cal-dn">T6</div>
+      <div class="cal-dn sat">T7</div>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="legend-row">
+      <div class="leg"><div class="leg-dot s-work"></div>Đi làm</div>
+      <div class="leg"><div class="leg-dot s-phep"></div>Nghỉ phép</div>
+      <div class="leg"><div class="leg-dot s-le"></div>Nghỉ lễ</div>
+      <div class="leg"><div class="leg-dot s-kl"></div>Nghỉ KL</div>
+      <div class="leg"><div class="leg-dot s-p70"></div>Nghỉ 70%</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--gold)"></div>TC</div>
+    </div>
+  </div>
+
+  <div class="info-box">
+    <strong>Quy tắc tính lương:</strong><br>
+    - Số ngày làm việc = Ngày trong tháng - Số CN<br>
+    - Lương thực nhận = (Tổng lương HĐ * Ngày làm việc) / 26<br>
+    - Đơn giá tăng ca = (Lương CB * Ngày làm việc) / 26 / 208h
+  </div>
+</div>
+
+<div class="page" id="page-luong">
+  <div class="card" style="margin-bottom: 10px;">
+    <div class="card-title">Cấu hình nhân sự</div>
+    <div class="config-grid">
+      <div class="config-item">
+        <label>Họ và Tên</label>
+        <input type="text" id="cfg-name" placeholder="Ví dụ: Nguyễn Văn A" oninput="updateConfig()">
+      </div>
+      <div class="config-item">
+        <label>Tổng lương (Chưa TC)</label>
+        <input type="number" id="cfg-total" placeholder="Ví dụ: 18100000" oninput="updateConfig()">
+      </div>
+      <div class="config-item">
+        <label>Lương CB đóng BHXH & Tính TC</label>
+        <input type="number" id="cfg-base" placeholder="Ví dụ: 9100000" oninput="updateConfig()">
+      </div>
+      <div class="config-item">
+        <label>Tiền bị trừ khác (Ví dụ: Ứng lương, phạt...)</label>
+        <input type="number" id="cfg-deduct" placeholder="Ví dụ: 500000" oninput="updateConfig()">
+      </div>
+    </div>
+  </div>
+
+  <div class="slip-header">
+    <div class="slip-emp" id="sl-name">--</div>
+    <div class="slip-period" id="sl-period">--</div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+      <span class="sh-tag t-gold" id="sl-tag-base">Lương CB BHXH: --đ</span>
+      <span class="sh-tag t-blue" id="sl-tag-total">Tổng lương: --đ</span>
+    </div>
+  </div>
+
+  <div class="slip-section" id="sl-income"></div>
+  <div class="slip-section" id="sl-ot"></div>
+  <div class="slip-section" id="sl-deduct"></div>
+  <div class="slip-section" id="sl-bhxh"></div>
+  <div class="slip-total-row">
+    <div class="str-left">💰 Lương Thực Nhận</div>
+    <div class="str-right" id="sl-net">-- đ</div>
+  </div>
+  <div style="height:6px;"></div>
+</div>
+</div><nav class="bnav">
+  <button class="nitem active" onclick="switchPage('dash',this)">
+    <span class="ni-icon">📊</span><span class="ni-lbl">Tổng quan</span>
+  </button>
+  <button class="nitem" onclick="switchPage('cc',this)">
+    <span class="ni-icon">📅</span><span class="ni-lbl">Chấm công</span>
+  </button>
+  <button class="nitem" onclick="switchPage('luong',this)">
+    <span class="ni-icon">💵</span><span class="ni-lbl">Bảng lương</span>
+  </button>
+</nav>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-hdr">
+    <h3 id="sheetTitle">Chấm công</h3>
+    <div class="sheet-date-badge" id="sheetDateBadge"></div>
+  </div>
+  <div class="sheet-body">
+    <div class="status-grid" id="statusGrid"></div>
+    <div class="ot-section">
+      <div class="ot-title">Giờ tăng ca</div>
+      <div id="otInputs"></div>
+    </div>
+    <div class="note-group">
+      <div class="note-label">Ghi chú</div>
+      <textarea class="note-input" id="noteInput" rows="2" placeholder="Ghi chú..."></textarea>
+    </div>
+    <button class="btn-save" onclick="saveDay()">✓ Lưu chấm công</button>
+    <button class="btn-clear" onclick="clearDay()">✕ Xóa dữ liệu ngày này</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════
+    STATE & CONFIG
+═══════════════════════════════════════════ */
+let config = {
+  empName: 'Nguyễn Văn A',
+  baseBHXH: 9100000,
+  totalSalary: 18100000,
+  otherDeduct: 0 // Thêm trường dữ liệu mới
+};
+
+const STD_DAYS_DENOM = 26; 
+const HRS_PER_DAY = 8;
+const STD_HOURS_MONTH = 208; 
+
+let viewYear, viewMonth;
+let attendance = {};
+let editingDate = null;
+let sheetOT = { otWeekday:0, otSat:0, otSun:0, otHol:0 };
+let sheetStatus = 'work';
+let charts = {};
+
+function saveAtt() { localStorage.setItem('vn_att2', JSON.stringify(attendance)); }
+function loadAtt() { attendance = JSON.parse(localStorage.getItem('vn_att2') || '{}'); }
+
+function saveConfig() { localStorage.setItem('vn_config', JSON.stringify(config)); }
+function loadConfig() {
+  const saved = JSON.parse(localStorage.getItem('vn_config'));
+  if (saved) config = saved;
+  document.getElementById('cfg-name').value = config.empName;
+  document.getElementById('cfg-total').value = config.totalSalary;
+  document.getElementById('cfg-base').value = config.baseBHXH;
+  document.getElementById('cfg-deduct').value = config.otherDeduct || 0; // Load dữ liệu
+}
+
+function updateConfig() {
+  config.empName = document.getElementById('cfg-name').value || 'Chưa đặt tên';
+  config.totalSalary = Number(document.getElementById('cfg-total').value) || 0;
+  config.baseBHXH = Number(document.getElementById('cfg-base').value) || 0;
+  config.otherDeduct = Number(document.getElementById('cfg-deduct').value) || 0; // Cập nhật dữ liệu
+  saveConfig();
+  refreshAll();
+}
+
+/* ═══════════════════════════════════════════
+    HOLIDAYS & HELPERS
+═══════════════════════════════════════════ */
+const VN_HOLIDAYS = {
+  '2026-01-01': 'Tết DL', '2026-02-16': 'Tết ÂL bù', '2026-02-17': 'Mùng 1 Tết',
+  '2026-02-18': 'Mùng 2 Tết', '2026-02-19': 'Mùng 3 Tết', '2026-02-20': 'Mùng 4 Tết',
+  '2026-02-21': 'Mùng 5 Tết', '2026-04-27': 'Giỗ Tổ HV', '2026-04-30': 'Giải phóng',
+  '2026-05-01': 'Lao động', '2026-09-02': 'Quốc khánh', '2026-09-03': 'Quốc khánh bù',
+};
+
+function isHoliday(dateStr) { return !!VN_HOLIDAYS[dateStr]; }
+function holidayName(dateStr) { return VN_HOLIDAYS[dateStr] || ''; }
+const fmt = n => Math.round(n).toLocaleString('vi-VN') + 'đ';
+const fmtN = n => Math.round(n).toLocaleString('vi-VN');
+const toDateStr = (y,m,d) => `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+const VMONTHS = ['Tháng 1','Tháng 2','Tháng 3','Tháng 4','Tháng 5','Tháng 6','Tháng 7','Tháng 8','Tháng 9','Tháng 10','Tháng 11','Tháng 12'];
+
+function getWorkableDays(y, m) {
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  let count = 0;
+  for (let d = 1; d <= daysInMonth; d++) {
+    if (new Date(y, m, d).getDay() !== 0) count++;
+  }
+  return count;
+}
+
+/* ═══════════════════════════════════════════
+    SALARY CALCULATION
+═══════════════════════════════════════════ */
+function calcSalary() {
+  const workableDays = getWorkableDays(viewYear, viewMonth);
+  const adjustedTotalSalary = (config.totalSalary * workableDays) / STD_DAYS_DENOM;
+  const adjustedBaseOT = (config.baseBHXH * workableDays) / STD_DAYS_DENOM;
+  const hrOTBase = adjustedBaseOT / STD_HOURS_MONTH;
+  const hrDeduct = adjustedTotalSalary / (workableDays * HRS_PER_DAY);
+  
+  const ot150 = hrOTBase * 1.5;
+  const ot200 = hrOTBase * 2.0;
+  const ot300 = hrOTBase * 3.0;
+
+  const monthStr = `${viewYear}-${String(viewMonth+1).padStart(2,'0')}`;
+  const entries = Object.entries(attendance).filter(([k]) => k.startsWith(monthStr));
+
+  let hoursKL = 0, hoursP70 = 0, otW = 0, otS = 0, otSun = 0, otH = 0;
+  let daysWork = 0, daysPhep = 0, daysLe = 0, daysKL = 0, daysP70 = 0;
+
+  entries.forEach(([dateStr, d]) => {
+    if (!d) return;
+    otW += (d.otWeekday || 0); otS += (d.otSat || 0); otSun += (d.otSun || 0); otH += (d.otHol || 0);
+    if (d.status === 'kl' || d.status === 'absent') { hoursKL += HRS_PER_DAY; daysKL++; }
+    else if (d.status === 'p70') { hoursP70 += HRS_PER_DAY; daysP70++; }
+    else if (d.status === 'work') daysWork++;
+    else if (d.status === 'phep') daysPhep++;
+    else if (d.status === 'le') daysLe++;
+  });
+
+  const deductKL = hoursKL * hrDeduct;
+  const deductP70 = hoursP70 * hrDeduct * 0.30;
+  const payOT_W = otW * ot150;
+  const payOT_S = otS * ot200;
+  const payOT_Sun = otSun * ot200;
+  const payOT_H = otH * ot300;
+  const totalOT = payOT_W + payOT_S + payOT_Sun + payOT_H;
+
+  const bhxh = 0.08 * config.baseBHXH;
+  const bhyt = 0.015 * config.baseBHXH;
+  const bhtn = 0.01 * config.baseBHXH;
+  const bhxhTotal = bhxh + bhyt + bhtn;
+
+  // CỘNG THÊM TIỀN BỊ TRỪ KHÁC VÀO TỔNG KHẤU TRỪ
+  const otherDeduct = config.otherDeduct || 0;
+  const gross = adjustedTotalSalary - deductKL - deductP70 + totalOT;
+  const netSalary = gross - bhxhTotal - otherDeduct;
+
+  return {
+    workableDays, adjustedTotalSalary, adjustedBaseOT,
+    hrOTBase, hrDeduct, ot150, ot200, ot300,
+    deductKL, deductP70, payOT_W, payOT_S, payOT_Sun, payOT_H, totalOT,
+    bhxh, bhyt, bhtn, bhxhTotal, otherDeduct, gross, netSalary,
+    otW, otS, otSun, otH, totalOTHours: otW+otS+otSun+otH,
+    daysWork, daysPhep, daysLe, daysKL, daysP70, hoursKL, hoursP70
+  };
+}
+
+/* ═══════════════════════════════════════════
+    RENDERING
+═══════════════════════════════════════════ */
+function refreshAll() {
+  if (curPage==='dash') renderDash();
+  if (curPage==='cc') renderCalendar();
+  if (curPage==='luong') renderSlip();
+}
+
+function switchPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nitem').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+  curPage = id;
+  refreshAll();
+}
+
+function changeMonth(dir) {
+  if (dir===0) { const n=new Date(); viewYear=n.getFullYear(); viewMonth=n.getMonth(); }
+  else {
+    viewMonth += dir;
+    if (viewMonth > 11) { viewMonth=0; viewYear++; }
+    if (viewMonth < 0) { viewMonth=11; viewYear--; }
+  }
+  document.getElementById('hdrMonth').textContent = `${VMONTHS[viewMonth]} ${viewYear}`;
+  refreshAll();
+}
+
+function renderDash() {
+  const s = calcSalary();
+  document.getElementById('d-net').textContent = fmt(s.netSalary);
+  document.getElementById('d-period').textContent = `${VMONTHS[viewMonth]} ${viewYear} | Công chuẩn: ${s.workableDays}N | TC: ${s.totalOTHours}h`;
+  
+  let tagsHtml = `
+    <span class="sh-tag t-green">TC: +${fmt(s.totalOT)}</span>
+    <span class="sh-tag t-red">BHXH: -${fmt(s.bhxhTotal)}</span>
+  `;
+  if(s.otherDeduct > 0) tagsHtml += `<span class="sh-tag t-orange">Trừ khác: -${fmt(s.otherDeduct)}</span>`;
+  document.getElementById('d-tags').innerHTML = tagsHtml;
+
+  document.getElementById('d-stat4').innerHTML = `
+    <div class="scard sg"><div class="sc-lbl">Lương thực tế</div><div class="sc-val" style="font-size:.9rem">${fmt(s.adjustedTotalSalary)}</div><div class="sc-sub">${s.workableDays} ngày công</div></div>
+    <div class="scard sb"><div class="sc-lbl">Tăng ca</div><div class="sc-val" style="font-size:.9rem;color:var(--green)">+${fmt(s.totalOT)}</div><div class="sc-sub">${s.totalOTHours} giờ</div></div>
+    <div class="scard sr"><div class="sc-lbl">Khấu trừ</div><div class="sc-val" style="font-size:.9rem;color:var(--red)">-${fmt(s.bhxhTotal + s.otherDeduct)}</div><div class="sc-sub">Bao gồm trừ khác</div></div>
+    <div class="scard sgd"><div class="sc-lbl">Thực nhận</div><div class="sc-val" style="color:var(--gold);font-size:.85rem">${fmt(s.netSalary)}</div><div class="sc-sub">Sau khấu trừ</div></div>
+  `;
+
+  if (charts.donut) charts.donut.destroy();
+  charts.donut = new Chart(document.getElementById('salaryDonut'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Lương chính', 'Tăng ca', 'BHXH', 'Trừ khác'],
+      datasets: [{ data: [s.adjustedTotalSalary, s.totalOT, s.bhxhTotal, s.deductKL + s.deductP70 + s.otherDeduct], backgroundColor: ['#2dce7a','#4a9eff','#f05a5a','#ff8c42'], borderWidth:0 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, cutout:'65%', plugins: { legend: { position:'right', labels:{ color:'#56617a', font:{size:10}, boxWidth:11 } } } }
+  });
+
+  document.getElementById('d-bklist').innerHTML = `
+    <div class="bk-row"><div class="bk-left"><div class="bk-dot" style="background:var(--green)"></div>Lương thực tế (${s.workableDays}/26)</div><div class="bk-right neu">${fmt(s.adjustedTotalSalary)}</div></div>
+    <div class="bk-row"><div class="bk-left"><div class="bk-dot" style="background:var(--gold)"></div>Tổng Tăng ca</div><div class="bk-right pos">+${fmt(s.totalOT)}</div></div>
+    <div class="bk-row"><div class="bk-left"><div class="bk-dot" style="background:var(--red)"></div>BHXH NLĐ 10.5%</div><div class="bk-right neg">-${fmt(s.bhxhTotal)}</div></div>
+    ${s.otherDeduct > 0 ? `<div class="bk-row"><div class="bk-left"><div class="bk-dot" style="background:var(--orange)"></div>Tiền bị trừ khác</div><div class="bk-right neg">-${fmt(s.otherDeduct)}</div></div>` : ''}
+    <div class="bk-row total"><div class="bk-left">💰 Thực nhận</div><div class="bk-right">${fmt(s.netSalary)}</div></div>
+  `;
+
+  const weeks = [0,0,0,0,0];
+  const daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
+  for (let d=1; d<=daysInMonth; d++) {
+    const ds = toDateStr(viewYear, viewMonth, d);
+    const e = attendance[ds];
+    if (e) weeks[Math.min(Math.floor((d-1)/7), 4)] += (e.otWeekday||0)+(e.otSat||0)+(e.otSun||0)+(e.otHol||0);
+  }
+  if (charts.week) charts.week.destroy();
+  charts.week = new Chart(document.getElementById('weekChart'), {
+    type: 'bar',
+    data: { labels: ['Tuần 1','Tuần 2','Tuần 3','Tuần 4','Tuần 5'], datasets: [{ label:'Giờ TC', data: weeks, backgroundColor:'rgba(232,184,75,.6)', borderRadius:6 }] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{color:'#56617a',font:{size:10}}},y:{ticks:{color:'#56617a',font:{size:10}},grid:{color:'#252b38'}}} }
+  });
+}
+
+function renderCalendar() {
+  const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
+  const today = new Date(); const todayStr = toDateStr(today.getFullYear(), today.getMonth(), today.getDate());
+  const s = calcSalary();
+
+  document.getElementById('sumRow').innerHTML = [
+    {v: s.daysWork, l:'Đi làm', c:'var(--green)'},
+    {v: s.daysPhep, l:'Phép', c:'var(--blue)'},
+    {v: s.totalOTHours, l:'Giờ TC', c:'var(--gold)'},
+    {v: s.daysKL, l:'KL/Vắng', c:'var(--red)'},
+  ].map(x => `<div class="sum-chip"><div class="sv" style="color:${x.c}">${x.v}</div><div class="sl">${x.l}</div></div>`).join('');
+
+  let html = '';
+  for (let i = 0; i < firstDay; i++) html += '<div class="cal-day empty"></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = toDateStr(viewYear, viewMonth, d);
+    const dow = new Date(viewYear, viewMonth, d).getDay();
+    const entry = attendance[dateStr];
+    let cls = 'cal-day' + (dateStr === todayStr ? ' today' : '') + (dow===0?' is-sun':'') + (dow===6?' is-sat':'') + (isHoliday(dateStr)?' is-holiday':'');
+    let sDot = entry?.status ? `<div class="status-dot s-${entry.status}"></div>` : '';
+    let otB = (entry?.otWeekday||0)+(entry?.otSat||0)+(entry?.otSun||0)+(entry?.otHol||0) > 0 ? `<div class="ot-badge">+${(entry.otWeekday||0)+(entry.otSat||0)+(entry.otSun||0)+(entry.otHol||0)}h</div>` : '';
+    html += `<div class="${cls}" onclick="openDay('${dateStr}')"><div class="day-num">${d}</div>${sDot}${otB}<div class="hol-mark">${holidayName(dateStr)}</div></div>`;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+}
+
+function renderSlip() {
+  const s = calcSalary();
+  document.getElementById('sl-name').textContent = config.empName;
+  document.getElementById('sl-period').textContent = `Kỳ lương: ${VMONTHS[viewMonth]} ${viewYear}`;
+  document.getElementById('sl-tag-base').textContent = `Lương CB (HĐ): ${fmt(config.baseBHXH)}`;
+  document.getElementById('sl-tag-total').textContent = `Tổng lương (HĐ): ${fmt(config.totalSalary)}`;
+  document.getElementById('sl-net').textContent = fmt(s.netSalary);
+
+  document.getElementById('sl-income').innerHTML = `
+    <div class="slip-sec-title">A. Thu Nhập Thực Tế (Công chuẩn: ${s.workableDays} ngày)</div>
+    <div class="slip-rows">
+      <div class="slip-row"><div class="sr-left">Lương thực nhận theo công</div><div class="sr-right pos">${fmt(s.adjustedTotalSalary)}</div></div>
+      <div class="slip-row"><div class="sr-left" style="font-size:0.7rem; color:var(--muted)">CT: (${fmtN(config.totalSalary)} * ${s.workableDays}) / 26</div></div>
+    </div>`;
+
+  document.getElementById('sl-ot').innerHTML = `
+    <div class="slip-sec-title">B. Phụ Cấp Tăng Ca (Đơn giá: ${fmtN(s.hrOTBase)}đ/h)</div>
+    <div class="slip-rows">
+      <div class="slip-row"><div class="sr-left">TC Ngày thường (150%)</div><div class="sr-right pos">+${fmt(s.payOT_W)}</div></div>
+      <div class="slip-row"><div class="sr-left">TC Cuối tuần (200%)</div><div class="sr-right pos">+${fmt(s.payOT_S + s.payOT_Sun)}</div></div>
+      <div class="slip-row"><div class="sr-left">TC Lễ (300%)</div><div class="sr-right pos">+${fmt(s.payOT_H)}</div></div>
+    </div>`;
+
+  document.getElementById('sl-bhxh').innerHTML = `
+    <div class="slip-sec-title">C. Khấu trừ & BHXH</div>
+    <div class="slip-rows">
+      <div class="slip-row"><div class="sr-left">BHXH (10.5% lương CB HĐ)</div><div class="sr-right neg">-${fmt(s.bhxhTotal)}</div></div>
+      ${s.deductKL > 0 ? `<div class="slip-row"><div class="sr-left">Nghỉ không lương</div><div class="sr-right neg">-${fmt(s.deductKL)}</div></div>` : ''}
+      ${s.otherDeduct > 0 ? `<div class="slip-row"><div class="sr-left">Tiền bị trừ khác</div><div class="sr-right neg">-${fmt(s.otherDeduct)}</div></div>` : ''}
+    </div>`;
+}
+
+/* ═══════════════════════════════════════════
+    SHEET ACTIONS & TOAST
+═══════════════════════════════════════════ */
+function openDay(dateStr) {
+  editingDate = dateStr;
+  const entry = attendance[dateStr] || {};
+  sheetStatus = entry.status || 'work';
+  sheetOT = { otWeekday: entry.otWeekday||0, otSat: entry.otSat||0, otSun: entry.otSun||0, otHol: entry.otHol||0 };
+  
+  const d = new Date(dateStr);
+  const days = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+  document.getElementById('sheetTitle').textContent = `${days[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}`;
+  document.getElementById('sheetDateBadge').textContent = dateStr;
+  document.getElementById('noteInput').value = entry.note || '';
+
+  const opts = [
+    {k:'work',i:'✅',l:'Đi làm'},{k:'phep',i:'🏖️',l:'Phép'},{k:'le',i:'🎉',l:'Lễ'},
+    {k:'kl',i:'❌',l:'Nghỉ KL'},{k:'p70',i:'🤒',l:'70%'},{k:'absent',i:'🚫',l:'Vắng'}
+  ];
+  document.getElementById('statusGrid').innerHTML = opts.map(o => `<div class="status-opt ${sheetStatus===o.k?'selected':''}" onclick="selectStatus('${o.k}')"><div class="so-icon">${o.i}</div><div class="so-lbl">${o.l}</div></div>`).join('');
+  
+  const s = calcSalary();
+  const ots = [
+    {k:'otWeekday',l:'Ngày thường (150%)', r: s.ot150}, {k:'otSat',l:'Thứ 7 (200%)', r: s.ot200},
+    {k:'otSun',l:'Chủ Nhật (200%)', r: s.ot200}, {k:'otHol',l:'Ngày Lễ (300%)', r: s.ot300}
+  ];
+  document.getElementById('otInputs').innerHTML = ots.map(ot => `<div class="ot-row"><div class="ot-info"><div class="ot-name">${ot.l}</div><div class="ot-rate">${fmtN(ot.r)}đ/h</div></div><div class="ot-ctrl"><button class="ot-btn" onclick="adjOT('${ot.k}',-0.5)">−</button><div class="ot-val" id="otv-${ot.k}">${sheetOT[ot.k]}</div><button class="ot-btn" onclick="adjOT('${ot.k}',0.5)">+</button></div></div>`).join('');
+
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('sheet').classList.add('open');
+}
+
+function selectStatus(k) { 
+  sheetStatus = k; 
+  document.querySelectorAll('.status-opt').forEach(el => {
+    el.classList.toggle('selected', el.querySelector('.so-lbl').textContent.toLowerCase() === (k === 'phep' ? 'phép' : k === 'work' ? 'đi làm' : k === 'le' ? 'lễ' : k === 'kl' ? 'nghỉ kl' : k === 'p70' ? '70%' : 'vắng'));
+  });
+}
+function adjOT(k, d) { sheetOT[k] = Math.max(0, (sheetOT[k]||0) + d); document.getElementById('otv-'+k).textContent = sheetOT[k]; }
+function saveDay() { attendance[editingDate] = { status:sheetStatus, ...sheetOT, note:document.getElementById('noteInput').value }; saveAtt(); closeSheet(); renderCalendar(); refreshAll(); toast('✓ Đã lưu'); }
+function clearDay() { delete attendance[editingDate]; saveAtt(); closeSheet(); renderCalendar(); refreshAll(); toast('🗑 Đã xóa'); }
+function closeSheet() { document.getElementById('sheet').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); }
+function toast(m) { const e=document.getElementById('toast'); e.textContent=m; e.classList.add('show'); setTimeout(()=>e.classList.remove('show'),2000); }
+
+/* ═══════════════════════════════════════════
+    INIT
+═══════════════════════════════════════════ */
+loadAtt();
+loadConfig();
+const _n = new Date(); viewYear = _n.getFullYear(); viewMonth = _n.getMonth();
+document.getElementById('hdrMonth').textContent = `${VMONTHS[viewMonth]} ${viewYear}`;
+let curPage = 'dash';
+refreshAll();
+</script>
+</body>
+</html>
